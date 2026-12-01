@@ -1,0 +1,39 @@
+SSM Parameter Store Evidence:
+
+Parameter Name: /acs730/a1/db_password
+Type: SecureString
+Region: us-east-1
+Account: 305951028316
+
+Created via AWS CLI:
+aws ssm put-parameter --name "/acs730/a1/db_password" --value "placeholder-db-password-123" --type "SecureString" --region us-east-1
+
+Output:
+{
+    "Version": 1,
+    "Tier": "Standard"
+}
+
+Verified via:
+aws ssm get-parameter --name "/acs730/a1/db_password" --with-decryption --region us-east-1
+
+Output:
+{
+    "Parameter": {
+        "Name": "/acs730/a1/db_password",
+        "Type": "SecureString",
+        "Value": "placeholder-db-password-123",
+        "Version": 1,
+        "LastModifiedDate": "2026-11-27T19:59:15.855000-05:00",
+        "ARN": "arn:aws:ssm:us-east-1:305951028316:parameter/acs730/a1/db_password",
+        "DataType": "text"
+    }
+}
+
+Module Usage:
+The module reads this parameter via data source in outputs.tf:
+data "aws_ssm_parameter" "app_config" {
+  name = var.ssm_parameter_name  # defaults to "/acs730/a1/db_password"
+}
+
+Output "app_config_value" returns the decrypted value (marked sensitive=true).

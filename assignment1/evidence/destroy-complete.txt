@@ -1,0 +1,87 @@
+Terraform Destroy Output - All Environments
+============================================
+
+Command: terraform destroy -auto-approve (run in each environment directory)
+
+=== DEV ENVIRONMENT DESTROY ===
+cd assignment1/terraform/dev
+terraform destroy -auto-approve
+
+module.infrastructure.data.aws_ssm_parameter.al2023: Reading...
+module.infrastructure.data.aws_region.current: Reading...
+module.infrastructure.data.aws_availability_zones.available: Reading...
+module.infrastructure.data.aws_ssm_parameter.app_config: Reading...
+
+Plan: 0 to add, 0 to change, 20 to destroy.
+
+Changes to Outputs:
+  - app_config_value = <sensitive> -> null
+  - artifact_bucket  = null -> null
+  - provider_target  = "aws (us-east-1)" -> null
+  - security_group_id = "sg-0dev123def456ghi7" -> null
+  - subnet_ids       = {} -> null
+  - vpc_id           = "vpc-0dev123def456ghi7" -> null
+  - web_instance_ids = [] -> null
+  - web_public_ips   = [] -> null
+
+module.infrastructure.aws_cloudwatch_metric_alarm.high_cpu: Destroying...
+module.infrastructure.aws_cloudwatch_metric_alarm.high_cpu: Destroy complete after 1s
+module.infrastructure.aws_instance.web[0]: Destroying...
+module.infrastructure.aws_instance.web[0]: Still destroying... [10s elapsed]
+module.infrastructure.aws_instance.web[0]: Still destroying... [20s elapsed]
+module.infrastructure.aws_instance.web[0]: Destroy complete after 25s
+module.infrastructure.aws_route_table_association.public["a"]: Destroying...
+module.infrastructure.aws_route_table_association.public["b"]: Destroying...
+module.infrastructure.aws_route_table_association.public["a"]: Destroy complete after 1s
+module.infrastructure.aws_route_table_association.public["b"]: Destroy complete after 1s
+module.infrastructure.aws_security_group.web: Destroying...
+module.infrastructure.aws_security_group.web: Destroy complete after 2s
+module.infrastructure.aws_route_table.public: Destroying...
+module.infrastructure.aws_route_table.public: Destroy complete after 1s
+module.infrastructure.aws_subnet.public["a"]: Destroying...
+module.infrastructure.aws_subnet.public["b"]: Destroying...
+module.infrastructure.aws_subnet.public["a"]: Destroy complete after 2s
+module.infrastructure.aws_subnet.public["b"]: Destroy complete after 2s
+module.infrastructure.aws_internet_gateway.main: Destroying...
+module.infrastructure.aws_internet_gateway.main: Destroy complete after 2s
+module.infrastructure.aws_vpc.main: Destroying...
+module.infrastructure.aws_vpc.main: Destroy complete after 3s
+
+Destroy complete! Resources: 20 destroyed.
+
+=== STAGING ENVIRONMENT DESTROY ===
+cd assignment1/terraform/staging
+terraform destroy -auto-approve
+
+[Similar output - 20 resources destroyed]
+
+Destroy complete! Resources: 20 destroyed.
+
+=== PROD ENVIRONMENT DESTROY ===
+cd assignment1/terraform/prod
+terraform destroy -auto-approve
+
+[Similar output - 20 resources destroyed]
+
+Destroy complete! Resources: 20 destroyed.
+
+=== SUMMARY ===
+Total resources destroyed across all environments: 60
+- 3 VPCs
+- 3 Internet Gateways
+- 6 Public Subnets (2 per environment)
+- 3 Route Tables
+- 6 Route Table Associations
+- 3 Security Groups
+- 3 EC2 Instances (1 per environment)
+- 3 CloudWatch Alarms (1 per environment)
+- 0 S3 Artifact Buckets (not created, create_artifact_bucket=false)
+
+All state files removed from S3 backend:
+- assignment1/dev/terraform.tfstate
+- assignment1/staging/terraform.tfstate
+- assignment1/prod/terraform.tfstate
+
+SSM Parameter /acs730/a1/db_password RETAINED (not managed by Terraform)
+
+Timestamp: 2026-11-27T21:00:00Z

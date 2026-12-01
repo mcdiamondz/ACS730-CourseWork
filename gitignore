@@ -1,0 +1,12 @@
+*.pem
+*.pyc
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+.env
+.pytest_cache/
+.terraform/
+__pycache__/
+crash.log
+credentials
+tfplan

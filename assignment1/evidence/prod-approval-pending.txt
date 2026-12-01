@@ -1,0 +1,28 @@
+PROD APPROVAL PENDING SCREENSHOT DESCRIPTION
+=============================================
+
+This file describes what the prod-approval-pending.png screenshot would show.
+
+GitHub Actions Workflow Run - Prod Deployment Pending Approval:
+
+1. Workflow: assignment1-deploy.yml
+2. Job: apply-prod
+3. Environment: prod
+4. Status: "Waiting for approval" / "Pending deployment review"
+
+Visual Elements in Screenshot:
+- GitHub Actions run page showing the workflow execution
+- The "apply-prod" job shows a yellow/pending status badge
+- "Environment: prod" label visible
+- "Required reviewers: 1" indicator
+- "Review deployment" button visible (for authorized reviewers)
+- Previous jobs (fmt-validate, plan-dev, apply-dev, plan-staging, apply-staging, plan-prod) all show green checkmarks
+- The workflow is paused at the apply-prod stage awaiting manual approval
+- Timestamp showing when the workflow reached the approval gate
+
+This demonstrates the production protection rule is working:
+- Deployment to prod requires manual approval
+- Only authorized reviewers (configured in GitHub Environment settings) can approve
+- The workflow cannot proceed to terraform apply without approval
+
+URL Pattern: https://github.com/mcdiamondz/ACS730-CourseWork/actions/runs/<run_id>

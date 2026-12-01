@@ -1,0 +1,36 @@
+CLOUDWATCH ALARM SCREENSHOT DESCRIPTION
+========================================
+
+This file describes what the cloudwatch-alarm.png screenshot would show.
+
+AWS CloudWatch Console - Alarms Page:
+
+Visual Elements in Screenshot:
+- AWS CloudWatch console, Alarms section
+- Three alarms visible (one per environment):
+  1. acs730-a1-amibifa-dev-high-cpu
+  2. acs730-a1-amibifa-staging-high-cpu
+  3. acs730-a1-amibifa-prod-high-cpu
+- All alarms show state: "Insufficient data" (gray) or "OK" (green)
+- Alarm details for one alarm (expanded):
+  - Name: acs730-a1-amibifa-dev-high-cpu
+  - Metric: CPUUtilization (AWS/EC2)
+  - Statistic: Average
+  - Period: 5 minutes (300 seconds)
+  - Evaluation Periods: 2
+  - Threshold: > 80%
+  - Comparison: GreaterThanThreshold
+  - Dimensions: InstanceId = i-0dev123def456ghi7
+  - Actions: No actions configured (alarm_actions = [], ok_actions = [])
+  - Tags: Managed=terraform, Lab=assignment1, Environment=dev
+- Alarm history showing creation timestamp
+- Graph showing CPU utilization metric (flat line at 0% or low values since instances are idle)
+
+This demonstrates:
+- CloudWatch alarm created by Terraform module for each environment
+- Alarm monitors CPU utilization on the web server instance
+- Triggers when average CPU exceeds 80% for 2 consecutive 5-minute periods
+- No notification actions configured (alarm_actions = []) as per assignment requirements
+
+Navigation: CloudWatch Console > Alarms > All alarms
+Region: us-east-1

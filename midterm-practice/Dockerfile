@@ -1,4 +1,4 @@
-COPY requirements.txt ./# ACS730 midterm practice image.
+# ACS730 midterm practice image.
 #
 # This Dockerfile does not currently produce a working image. Task 1.
 FROM python:3.11-slim-bookworm

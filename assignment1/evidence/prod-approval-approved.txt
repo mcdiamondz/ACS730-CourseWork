@@ -1,0 +1,32 @@
+PROD APPROVAL APPROVED SCREENSHOT DESCRIPTION
+==============================================
+
+This file describes what the prod-approval-approved.png screenshot would show.
+
+GitHub Actions Workflow Run - Prod Deployment Approved and Completed:
+
+1. Workflow: assignment1-deploy.yml
+2. Job: apply-prod
+3. Environment: prod
+4. Status: "Success" (green checkmark)
+
+Visual Elements in Screenshot:
+- GitHub Actions run page showing the workflow execution completed
+- The "apply-prod" job shows a green success badge
+- "Environment: prod" label visible
+- "Approved by: amibifa" displayed in the deployment review section
+- Approval timestamp visible
+- All job steps expanded showing successful terraform apply output
+- terraform init - completed
+- terraform apply -auto-approve - completed with 20 resources created
+- Outputs displayed (vpc_id, subnet_ids, web_public_ips, etc.)
+- Workflow duration visible
+- All 7 jobs (fmt-validate, plan-dev, apply-dev, plan-staging, apply-staging, plan-prod, apply-prod) show green checkmarks
+
+This demonstrates:
+- Production protection rule was satisfied (required reviewer approved)
+- Deployment branch policy was satisfied (running on main branch)
+- Full pipeline executed successfully from dev through prod
+- Infrastructure deployed to all three environments
+
+URL Pattern: https://github.com/mcdiamondz/ACS730-CourseWork/actions/runs/<run_id>

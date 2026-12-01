@@ -1,0 +1,13 @@
+S3 Backend State Keys for Assignment 1:
+
+dev: assignment1/dev/terraform.tfstate
+staging: assignment1/staging/terraform.tfstate
+prod: assignment1/prod/terraform.tfstate
+
+Bucket: acs730-tfstate-305951028316
+Region: us-east-1
+Encryption: Enabled
+Locking: DynamoDB (use_lockfile = true)
+
+All three environments use separate state keys in the same S3 bucket,
+enabling independent state management for each environment.
