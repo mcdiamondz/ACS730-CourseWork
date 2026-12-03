@@ -1,0 +1,7 @@
+---
+- name: Configure web servers via Ansible over SSM
+  hosts: all
+  gather_facts: true
+  become: true
+  roles:
+    - webserver

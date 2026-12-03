@@ -1,0 +1,8 @@
+---
+# handlers file for webserver role
+
+- name: reload webserver
+  ansible.builtin.systemd:
+    name: "{{ webserver_service }}"
+    state: reloaded
+  become: true

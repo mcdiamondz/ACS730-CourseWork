@@ -1,0 +1,45 @@
+---
+# tasks file for webserver role
+
+- name: Set EC2 instance ID from inventory hostname
+  set_fact:
+    ec2_instance_id: "{{ inventory_hostname }}"
+
+- name: Install webserver package
+  ansible.builtin.dnf:
+    name: "{{ webserver_package }}"
+    state: present
+  become: true
+
+- name: Ensure webserver service is enabled and started
+  ansible.builtin.systemd:
+    name: "{{ webserver_service }}"
+    enabled: true
+    state: started
+  become: true
+
+- name: Deploy custom index.html from template
+  ansible.builtin.template:
+    src: "{{ webserver_index_template }}"
+    dest: "{{ webserver_root }}/index.html"
+    owner: root
+    group: root
+    mode:  0644
+  become: true
+  notify: reload webserver
+
+- name: Verify webserver is responding
+  ansible.builtin.uri:
+    url: "http://localhost:{{ webserver_port }}"
+    method: GET
+    status_code: 200
+    timeout: 10
+  register: webserver_check
+  until: webserver_check.status == 200
+  retries: 10
+  delay: 3
+
+- name: Display webserver status
+  ansible.builtin.debug:
+    msg: "Webserver is running and responding on port {{ webserver_port }}"
+  when: webserver_check.status == 200

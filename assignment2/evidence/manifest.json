@@ -1,0 +1,14 @@
+{
+  "builds": [
+    {
+      "name": "golden_ami",
+      "builder_type": "amazon-ebs",
+      "build_time": 1796335775,
+      "files": null,
+      "artifact_id": "us-east-1:ami-064e549738d28005c",
+      "packer_run_uuid": "d7d2633b-813d-1873-a0f1-1235ac00006a",
+      "custom_data": null
+    }
+  ],
+  "last_run_uuid": "d7d2633b-813d-1873-a0f1-1235ac00006a"
+}

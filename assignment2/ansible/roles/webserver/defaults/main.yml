@@ -1,0 +1,18 @@
+---
+# defaults file for webserver role
+
+# Package and service names
+webserver_package: nginx
+webserver_service: nginx
+
+# Web content
+webserver_port: 80
+webserver_root: /usr/share/nginx/html
+
+# Custom page content
+webserver_title:  ACS730 Assignment 2 - Configured by Ansible
+webserver_heading: Welcome to ACS730 Assignment 2
+webserver_message: This server was configured using Ansible over SSM.
+
+# Template file
+webserver_index_template: index.html.j2

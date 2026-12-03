@@ -1,0 +1,308 @@
+name: Assignment 2 - Deploy and Configure
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assignment2/**"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  TF_VAR_environment: dev
+  TF_VAR_owner: amibifa
+
+jobs:
+  terraform-and-ansible:
+    name: Terraform Apply + Ansible Configure
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: assignment1/terraform/environments/dev
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: arn:aws:iam::305951028316:role/GitHubActionsRole
+          role-session-name: assignment2-deploy
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.x
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Plan
+        run: terraform plan -out=tfplan
+
+      - name: Terraform Apply
+        id: tfapply
+        run: |
+          terraform apply -auto-approve tfplan
+          echo "instance_id=$(terraform output -raw instance_id)" >> $GITHUB_OUTPUT
+          echo "public_ip=$(terraform output -raw public_ip)" >> $GITHUB_OUTPUT
+
+      - name: Wait for SSM agent to be ready
+        run: |
+          echo "Waiting for SSM agent on instance ${{ steps.tfapply.outputs.instance_id }}..."
+          for i in {1..30}; do
+            if aws ssm describe-instance-information --filters "Key=InstanceIds,Values=${{ steps.tfapply.outputs.instance_id }}" --query "InstanceInformationList[0].PingStatus" --output text 2>/dev/null | grep -q "Online"; then
+              echo "SSM agent is online"
+              break
+            fi
+            echo "Attempt $i/30: Waiting for SSM agent..."
+            sleep 10
+          done
+
+      - name: Setup Python and Ansible
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install ansible-core==2.15.*
+          ansible-galaxy collection install amazon.aws community.aws
+
+      - name: Run Ansible Playbook over SSM
+        env:
+          ANSIBLE_HOST_KEY_CHECKING: "False"
+          AWS_DEFAULT_REGION: ${{ env.AWS_REGION }}
+        run: |
+          cd /home/runner/work/ACS730-CourseWork/ACS730-CourseWork/assignment2/ansible
+          ansible-playbook -i inventory/aws_ec2.yml configure_webserver.yml \
+            -e "ansible_connection=amazon.aws.aws_ssm" \
+            -e "ansible_aws_ssm_bucket_name=acs730-lab6-ssm-305951028316" \
+            -e "ansible_aws_ssm_region=${{ env.AWS_REGION }}" \
+            -e "ansible_aws_ssm_s3_addressing_style=virtual"
+
+      - name: Verify webserver is responding
+        run: |
+          echo "Verifying webserver at http://${{ steps.tfapply.outputs.public_ip }}/"
+          for i in {1..20}; do
+            if curl -f -s -o /dev/null --max-time 10 "http://${{ steps.tfapply.outputs.public_ip }}/"; then
+              echo "Webserver is responding!"
+              curl -s "http://${{ steps.tfapply.outputs.public_ip }}/"
+              break
+            fi
+            echo "Attempt $i/20: Waiting for webserver..."
+            sleep 5
+          done
+
+  packer-build:
+    name: Build Golden AMI with Packer
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: assignment2/packer
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: arn:aws:iam::305951028316:role/GitHubActionsRole
+          role-session-name: assignment2-packer
+
+      - name: Install Packer
+        uses: hashicorp/setup-packer@v2
+        with:
+          version: 1.11.x
+
+      - name: Packer Init
+        run: packer init .
+
+      - name: Packer Build
+        run: packer build golden-ami.pkr.hcl
+
+      - name: Upload manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: packer-manifest
+          path: manifest.json
+
+  boot-time-comparison:
+    name: Boot Time Comparison
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [terraform-and-ansible, packer-build]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: arn:aws:iam::305951028316:role/GitHubActionsRole
+          role-session-name: assignment2-compare
+
+      - name: Get Golden AMI ID
+        id: golden_ami
+        run: |
+          AMI_ID=$(aws ec2 describe-images --owners self --filters "Name=tag:Project,Values=acs730-a2" "Name=tag:Environment,Values=golden" --query "Images[0].ImageId" --output text)
+          echo "ami_id=$AMI_ID" >> $GITHUB_OUTPUT
+          echo "Golden AMI ID: $AMI_ID"
+
+      - name: Launch instance from Golden AMI (measure boot time)
+        id: golden_launch
+        run: |
+          START_TIME=$(date +%s)
+          INSTANCE_ID=$(aws ec2 run-instances \
+            --image-id ${{ steps.golden_ami.outputs.ami_id }} \
+            --instance-type t3.micro \
+            --iam-instance-profile Name=LabInstanceProfile \
+            --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=acs730-a2-golden-test},{Key=Project,Value=acs730-a2},{Key=Environment,Value=golden-test}]" \
+            --query "Instances[0].InstanceId" --output text)
+          echo "instance_id=$INSTANCE_ID" >> $GITHUB_OUTPUT
+          
+          # Wait for instance to be running
+          aws ec2 wait instance-running --instance-ids $INSTANCE_ID
+          
+          # Get public IP
+          PUBLIC_IP=$(aws ec2 describe-instances --instance-ids $INSTANCE_ID --query "Reservations[0].Instances[0].PublicIpAddress" --output text)
+          echo "public_ip=$PUBLIC_IP" >> $GITHUB_OUTPUT
+          
+          # Wait for webserver to respond
+          for i in {1..60}; do
+            if curl -f -s -o /dev/null --max-time 5 "http://$PUBLIC_IP/"; then
+              END_TIME=$(date +%s)
+              BOOT_TIME=$((END_TIME - START_TIME))
+              echo "boot_time=$BOOT_TIME" >> $GITHUB_OUTPUT
+              echo "Golden AMI boot time: ${BOOT_TIME}s"
+              break
+            fi
+            sleep 5
+          done
+
+      - name: Get Terraform+Ansible instance info
+        id: tf_instance
+        run: |
+          INSTANCE_ID=$(aws ec2 describe-instances --filters "Name=tag:Project,Values=acs730-a1" "Name=tag:Environment,Values=dev" "Name=instance-state-name,Values=running" --query "Reservations[0].Instances[0].InstanceId" --output text)
+          PUBLIC_IP=$(aws ec2 describe-instances --instance-ids $INSTANCE_ID --query "Reservations[0].Instances[0].PublicIpAddress" --output text)
+          echo "instance_id=$INSTANCE_ID" >> $GITHUB_OUTPUT
+          echo "public_ip=$PUBLIC_IP" >> $GITHUB_OUTPUT
+
+      - name: Measure Terraform+Ansible boot time (re-launch from same AMI, run Ansible)
+        id: tf_measure
+        run: |
+          # Use the same base AMI that Terraform uses
+          BASE_AMI=$(aws ec2 describe-images --owners amazon --filters "Name=name,Values=al2023-ami-2023.*-kernel-6.1-x86_64" "Name=virtualization-type,Values=hvm" --query "Images[0].ImageId" --output text)
+          
+          START_TIME=$(date +%s)
+          INSTANCE_ID=$(aws ec2 run-instances \
+            --image-id $BASE_AMI \
+            --instance-type t3.micro \
+            --iam-instance-profile Name=LabInstanceProfile \
+            --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=acs730-a2-tf-ansible-test},{Key=Project,Value=acs730-a2},{Key=Environment,Value=tf-ansible-test}]" \
+            --query "Instances[0].InstanceId" --output text)
+          echo "instance_id=$INSTANCE_ID" >> $GITHUB_OUTPUT
+          
+          # Wait for instance to be running
+          aws ec2 wait instance-running --instance-ids $INSTANCE_ID
+          
+          # Get public IP
+          PUBLIC_IP=$(aws ec2 describe-instances --instance-ids $INSTANCE_ID --query "Reservations[0].Instances[0].PublicIpAddress" --output text)
+          echo "public_ip=$PUBLIC_IP" >> $GITHUB_OUTPUT
+          
+          # Wait for SSM agent
+          for i in {1..30}; do
+            if aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$INSTANCE_ID" --query "InstanceInformationList[0].PingStatus" --output text 2>/dev/null | grep -q "Online"; then
+              echo "SSM agent online"
+              break
+            fi
+            sleep 10
+          done
+          
+          # Run Ansible playbook
+          cd /home/runner/work/ACS730-CourseWork/ACS730-CourseWork/assignment2/ansible
+          python3 -m pip install --upgrade pip -q
+          pip install ansible-core==2.15.* -q
+          ansible-galaxy collection install amazon.aws community.aws -q
+          
+          ansible-playbook -i inventory/aws_ec2.yml configure_webserver.yml \
+            -e "ansible_connection=amazon.aws.aws_ssm" \
+            -e "ansible_aws_ssm_bucket_name=acs730-lab6-ssm-305951028316" \
+            -e "ansible_aws_ssm_region=${{ env.AWS_REGION }}" \
+            -e "ansible_aws_ssm_s3_addressing_style=virtual" \
+            --limit $INSTANCE_ID
+          
+          # Wait for webserver
+          for i in {1..30}; do
+            if curl -f -s -o /dev/null --max-time 5 "http://$PUBLIC_IP/"; then
+              END_TIME=$(date +%s)
+              BOOT_TIME=$((END_TIME - START_TIME))
+              echo "boot_time=$BOOT_TIME" >> $GITHUB_OUTPUT
+              echo "Terraform+Ansible boot time: ${BOOT_TIME}s"
+              break
+            fi
+            sleep 5
+          done
+
+      - name: Report comparison results
+        run: |
+          echo "=========================================="
+          echo "BOOT TIME COMPARISON RESULTS"
+          echo "=========================================="
+          echo "Golden AMI (pre-baked): ${{ steps.golden_launch.outputs.boot_time }} seconds"
+          echo "Terraform + Ansible: ${{ steps.tf_measure.outputs.boot_time }} seconds"
+          echo "=========================================="
+          
+          GOLDEN_TIME=${{ steps.golden_launch.outputs.boot_time }}
+          TF_TIME=${{ steps.tf_measure.outputs.boot_time }}
+          
+          if [ "$GOLDEN_TIME" -lt "$TF_TIME" ]; then
+            DIFF=$((TF_TIME - GOLDEN_TIME))
+            echo "Golden AMI is ${DIFF}s faster (${TF_TIME}s vs ${GOLDEN_TIME}s)"
+          else
+            DIFF=$((GOLDEN_TIME - TF_TIME))
+            echo "Terraform+Ansible is ${DIFF}s faster (${GOLDEN_TIME}s vs ${TF_TIME}s)"
+          fi
+
+  cleanup:
+    name: Cleanup Test Instances
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: always()
+    needs: [terraform-and-ansible, packer-build, boot-time-comparison]
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: arn:aws:iam::305951028316:role/GitHubActionsRole
+          role-session-name: assignment2-cleanup
+
+      - name: Terminate test instances
+        run: |
+          # Terminate golden test instance
+          if [ -n "${{ needs.boot-time-comparison.outputs.golden_instance_id }}" ]; then
+            aws ec2 terminate-instances --instance-ids ${{ needs.boot-time-comparison.outputs.golden_instance_id }}
+          fi
+          # Terminate tf-ansible test instance
+          if [ -n "${{ needs.boot-time-comparison.outputs.tf_instance_id }}" ]; then
+            aws ec2 terminate-instances --instance-ids ${{ needs.boot-time-comparison.outputs.tf_instance_id }}
+          fi
+
+      - name: Deregister Golden AMI and delete snapshot
+        run: |
+          AMI_ID=$(aws ec2 describe-images --owners self --filters "Name=tag:Project,Values=acs730-a2" "Name=tag:Environment,Values=golden" --query "Images[0].ImageId" --output text)
+          if [ "$AMI_ID" != "None" ] && [ -n "$AMI_ID" ]; then
+            echo "Deregistering AMI: $AMI_ID"
+            SNAPSHOT_ID=$(aws ec2 describe-images --image-ids $AMI_ID --query "Images[0].BlockDeviceMappings[0].Ebs.SnapshotId" --output text)
+            aws ec2 deregister-image --image-id $AMI_ID
+            if [ "$SNAPSHOT_ID" != "None" ] && [ -n "$SNAPSHOT_ID" ]; then
+              echo "Deleting snapshot: $SNAPSHOT_ID"
+              aws ec2 delete-snapshot --snapshot-id $SNAPSHOT_ID
+            fi
+          fi
