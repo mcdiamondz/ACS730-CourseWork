@@ -1,0 +1,7 @@
+Waiting for deployment "acs730-lab4" rollout to finish: 1 out of 2 new replicas have been updated...
+error: timed out waiting for the condition
+NAME                           READY   STATUS    RESTARTS      AGE     IP           NODE                   NOMINATED NODE   READINESS GATES
+acs730-lab4-54c994bd86-zxnx8   0/1     Running   4 (29s ago)   4m30s   10.244.0.9   acs730-control-plane   <none>           <none>
+acs730-lab4-76bc8d84b6-8gzsg   1/1     Running   0             6m58s   10.244.0.7   acs730-control-plane   <none>           <none>
+acs730-lab4-76bc8d84b6-v4fd4   1/1     Running   0             6m48s   10.244.0.8   acs730-control-plane   <none>           <none>
+{"status":"ok","version":"dev"}
