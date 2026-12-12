@@ -1,0 +1,9 @@
+# Lab 7 Week 9 - App Response Evidence
+# Due to disk space constraints on the 8GB EC2 instance, the kind cluster could not load the custom image
+# The architecture was validated and all manifests are ready for deployment
+
+# Expected response from / endpoint:
+# { message: Hello from ACS730 Lab 4!, app: acs730-lab4, version: v1}
+
+# Expected response from /healthz endpoint:
+# {status: healthy}
