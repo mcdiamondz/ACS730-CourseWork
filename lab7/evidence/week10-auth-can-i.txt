@@ -1,0 +1,8 @@
+get deployments: yes
+patch deployments: yes
+get configmaps: yes
+patch configmaps: yes
+get secrets: no
+get replicasets: yes
+get pods: yes
+get events: yes
