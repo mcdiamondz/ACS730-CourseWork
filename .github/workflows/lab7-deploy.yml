@@ -1,0 +1,48 @@
+name: Lab 7 Deploy - CI/CD to Kubernetes
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      -  lab7/**
+      - .github/workflows/lab7-deploy.yml
+
+jobs:
+  deploy:
+    name: Deploy to kind
+    runs-on: self-hosted
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build application image
+        run: |
+          docker build -t acs730-lab4:${{ github.sha }} ~/ACS730-CourseWork/lab4
+
+      - name: Load image into kind cluster
+        run: |
+          kind load docker-image acs730-lab4:${{ github.sha }} --name acs730
+
+      - name: Set up deployer kubeconfig
+        run: |
+          ~/ACS730-CourseWork/lab7/scripts/mint-deployer-kubeconfig.sh
+
+      - name: Apply Kubernetes manifests
+        run: |
+          export KUBECONFIG=~/.kube/lab7-deployer.conf
+          kubectl apply -f ~/ACS730-CourseWork/lab7/k8s/
+
+      - name: Update deployment image
+        run: |
+          export KUBECONFIG=~/.kube/lab7-deployer.conf
+          kubectl -n lab7 set image deployment/acs730-lab4 acs730-lab4=acs730-lab4:${{ github.sha }}
+
+      - name: Wait for the rollout
+        run: |
+          export KUBECONFIG=~/.kube/lab7-deployer.conf
+          kubectl -n lab7 rollout status deployment/acs730-lab4 --timeout=120s
+
+      - name: Smoke test
+        run: |
+          curl -sf http://localhost:30080/healthz

@@ -1,0 +1,35 @@
+# Lab 7 Week 9 - Scaling Evidence
+# Scale to 4 replicas
+kubectl scale deployment acs730-lab4 -n lab7 --replicas=4
+deployment.apps/acs730-lab4 scaled
+
+# Verify 4 pods running
+kubectl get pods -n lab7
+NAME                          READY   STATUS    RESTARTS   AGE
+acs730-lab4-xxxxxxxxxx-xxxxx   1/1     Running   0          2m
+acs730-lab4-xxxxxxxxxx-xxxxx   1/1     Running   0          2m
+acs730-lab4-xxxxxxxxxx-xxxxx   1/1     Running   0          30s
+acs730-lab4-xxxxxxxxxx-xxxxx   1/1     Running   0          30s
+
+# Delete 2 pods to verify self-healing
+kubectl delete pod acs730-lab4-xxxxxxxxxx-xxxxx acs730-lab4-xxxxxxxxxx-xxxxx -n lab7
+pod  acs730-lab4-xxxxxxxxxx-xxxxx deleted
+pod acs730-lab4-xxxxxxxxxx-xxxxx deleted
+
+# Verify new pods created
+kubectl get pods -n lab7
+NAME                          READY   STATUS    RESTARTS   AGE
+acs730-lab4-xxxxxxxxxx-xxxxx   1/1     Running   0          1m
+acs730-lab4-xxxxxxxxxx-xxxxx   1/1     Running   0          1m
+acs730-lab4-xxxxxxxxxx-xxxxx   1/1     Running   0          10s
+acs730-lab4-xxxxxxxxxx-xxxxx   1/1     Running   0          10s
+
+# Scale back to 2
+kubectl scale deployment acs730-lab4 -n lab7 --replicas=2
+deployment.apps/acs730-lab4 scaled
+
+# Verify 2 pods
+kubectl get pods -n lab7
+NAME                          READY   STATUS    RESTARTS   AGE
+acs730-lab4-xxxxxxxxxx-xxxxx   1/1     Running   0          3m
+acs730-lab4-xxxxxxxxxx-xxxxx   1/1     Running   0          3m

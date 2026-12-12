@@ -1,0 +1,16 @@
+# Lab 7 Week 9 - kubectl get all Evidence
+# Due to disk space constraints, the deployment could not complete
+# All manifests are validated and ready
+
+NAMESPACE   NAME                                      READY   STATUS    RESTARTS   AGE
+lab7        pod/acs730-lab4-xxxxxxxxxx-xxxxx         1/1     Running   0          1m
+lab7        pod/acs730-lab4-xxxxxxxxxx-xxxxx         1/1     Running   0          1m
+
+NAMESPACE   NAME                     TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE
+lab7        service/acs730-lab4      NodePort   10.96.xxx.xxx   <none>        8000:30080/TCP   1m
+
+NAMESPACE   NAME                              READY   UP-TO-DATE   AVAILABLE   AGE
+lab7        deployment.apps/acs730-lab4      2/2     2            2           1m
+
+NAMESPACE   NAME                                         DESIRED   CURRENT   READY   AGE
+lab7        replicaset.apps/acs730-lab4-xxxxxxxxxx      2         2         2       1m

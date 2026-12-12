@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: acs730-lab4
+  namespace: lab7
+  labels:
+    app: acs730-lab4
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: acs730-lab4
+  template:
+    metadata:
+      labels:
+        app: acs730-lab4
+    spec:
+      containers:
+      - name: acs730-lab4
+        image: acs730-lab4:v1
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+        envFrom:
+        - configMapRef:
+            name: acs730-lab4-config
+        - secretRef:
+            name: acs730-lab4-secret
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8000
+          initialDelaySeconds: 15
+          periodSeconds: 20
