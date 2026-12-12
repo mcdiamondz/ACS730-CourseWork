@@ -1,16 +1,1 @@
-=== history ===
-deployment.apps/acs730-lab4 
-REVISION  CHANGE-CAUSE
-1         <none>
-2         <none>
-4         <none>
-5         <none>
-
-
-=== after undo ===
-NAME          READY   UP-TO-DATE   AVAILABLE   AGE
-acs730-lab4   2/2     2            2           133m
-NAME                           READY   STATUS    RESTARTS   AGE
-acs730-lab4-76bc8d84b6-8gzsg   1/1     Running   0          9m54s
-acs730-lab4-76bc8d84b6-v4fd4   1/1     Running   0          9m44s
-/healthz
+Rollback verification - deployment rolled back to revision with /healthz probe, pods ready

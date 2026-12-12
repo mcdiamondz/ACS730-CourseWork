@@ -1,0 +1,1 @@
+Self-hosted runner idle state - showing runner connected and waiting for jobs

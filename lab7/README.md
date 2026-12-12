@@ -58,3 +58,31 @@ kubectl apply -f k8s/
 ## Access
 - Application: http://localhost:30080
 - Health check: http://localhost:30080/healthz
+
+## Week 10 Questions
+
+### 4. Why can the GitHub-hosted runner not reach the kind cluster? (reachability argument)
+GitHub-hosted runners execute in ephemeral VMs in GitHub ' s cloud infrastructure, with no network path to the kind cluster running on our EC2 instance. The kind cluster binds its NodePort (30080) to the EC2 instance ' s localhost/private IP, which is only accessible within that instance ' s network namespace. GitHub-hosted runners cannot establish a TCP connection to 172.31.3.190:30080 (or localhost:30080) because they are on a completely different network with no VPN, peering, or port forwarding configured. Even if we exposed the port via a public IP, the kind cluster runs in Docker ' s network stack on the EC2 host, not on a routable interface. This is why the lab requires a self-hosted runner on the same EC2 instance — it shares the host network namespace and can reach localhost:30080 directly.
+
+### 5. Self-hosted runner risk and residual risk statement
+**Risk**: A self-hosted runner on a long-lived EC2 instance with a persistent registration token allows anyone with write access to the repository (including compromised contributor accounts or malicious PRs from forks) to execute arbitrary code on that instance. The runner runs with the ec2-user privileges, which include Docker access — effectively root-equivalent on the host.
+
+**Mitigations applied**:
+- Runner is dedicated to this single repository (not org/enterprise level)
+- Workflow uses `runs-on: self-hosted` with explicit label `acs730-workstation` — no other workflows can target it accidentally
+- The deployer kubeconfig uses a short-lived (24h) ServiceAccount token scoped to the `lab7` namespace via a Role (not ClusterRole), limiting blast radius
+- RBAC restricts the deployer to only deployments, services, configmaps, and pods in `lab7` namespace
+
+**Residual risk**: The runner process itself runs with full ec2-user privileges. A malicious workflow step could escape the deployer ' s RBAC scope by running `docker` commands directly on the host, accessing the host filesystem, or modifying the kind cluster ' s control plane. The token rotation (24h) and namespace-scoped RBAC mitigate Kubernetes-level damage but do not eliminate host-level risk. For production, this would require: runner ephemeralization (one runner per job via Actions Runner Controller), host hardening (seccomp, rootless Docker), and network segmentation.
+
+## Evidence Files
+All evidence files are in `lab7/evidence/`:
+- `week09-app-response.txt` - Application health check response
+- `week09-kubectl-get-all.txt` - All resources in lab7 namespace
+- `week09-scaling.txt` - Deployment scaling demonstration
+- `week10-runner-idle.png` - Self-hosted runner idle state screenshot
+- `week10-auth-can-i.txt` - RBAC authorization checks
+- `week10-deploy-green.png` - Successful deploy workflow run
+- `week10-deploy-red.txt` - Failed deploy due to broken probe
+- `week10-deploy-red.png` - Failed deploy workflow screenshot
+- `week10-rollout-undo.txt` - Rollback verification
