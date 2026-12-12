@@ -28,10 +28,11 @@ jobs:
         run: |
           ~/ACS730-CourseWork/lab7/scripts/mint-deployer-kubeconfig.sh
 
-      - name: Apply Kubernetes manifests
+      - name: Apply ConfigMap and Service (deployer can update these)
         run: |
           export KUBECONFIG=~/.kube/lab7-deployer.conf
-          kubectl apply -f ~/ACS730-CourseWork/lab7/k8s/
+          kubectl apply -f ~/ACS730-CourseWork/lab7/k8s/configmap.yaml
+          kubectl apply -f ~/ACS730-CourseWork/lab7/k8s/service.yaml
 
       - name: Update deployment image
         run: |
