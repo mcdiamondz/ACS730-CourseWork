@@ -22,7 +22,8 @@ KUBECONFIG="$CONF" kubectl config set-credentials lab7-deployer --token="$TOKEN"
 KUBECONFIG="$CONF" kubectl config set-context --current \
 --user=lab7-deployer --namespace="$NS" >/dev/null
 echo "==> $CONF authenticates as the lab7-deployer ServiceAccount in $NS"
+# These are informational checks - do not fail if they return "no"
 echo -n "can patch deployments in $NS: "
-KUBECONFIG="$CONF" kubectl auth can-i patch deployments -n "$NS"
+KUBECONFIG="$CONF" kubectl auth can-i patch deployments -n "$NS" || true
 echo -n "can read secrets in $NS: "
-KUBECONFIG="$CONF" kubectl auth can-i get secrets -n "$NS"
+KUBECONFIG="$CONF" kubectl auth can-i get secrets -n "$NS" || true
