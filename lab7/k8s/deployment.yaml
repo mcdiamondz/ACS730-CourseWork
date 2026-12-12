@@ -28,13 +28,13 @@ spec:
             name: acs730-lab4-secret
         readinessProbe:
           httpGet:
-            path: /healthz
+            path: /not-a-real-path
             port: 8000
           initialDelaySeconds: 5
           periodSeconds: 10
         livenessProbe:
           httpGet:
-            path: /healthz
+            path: /not-a-real-path
             port: 8000
           initialDelaySeconds: 15
           periodSeconds: 20
