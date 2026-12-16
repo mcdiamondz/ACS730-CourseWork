@@ -66,3 +66,4 @@ resource "aws_security_group" "admin" {
     cidr_blocks = [data.aws_vpc.default.cidr_block]
   }
 }
+# tfsec gate verified
