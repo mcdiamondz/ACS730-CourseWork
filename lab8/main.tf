@@ -8,6 +8,7 @@ resource "aws_kms_key" "artifacts" {
   enable_key_rotation = true
 }
 
+# tfsec:ignore:aws-s3-enable-versioning "Bucket is for immutable build artifacts; versioning not required - Amieibifaka Macdiamond Ibifa - 2026-12-16"
 resource "aws_s3_bucket" "artifacts" {
   bucket = "acs730-lab8-${var.owner}-artifacts"
 }
@@ -66,4 +67,3 @@ resource "aws_security_group" "admin" {
     cidr_blocks = [data.aws_vpc.default.cidr_block]
   }
 }
-# tfsec gate verified

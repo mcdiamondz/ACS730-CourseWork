@@ -1,0 +1,21 @@
+{
+    "Policy": {
+        "PolicyName": "acs730-lab8-deploy",
+        "PolicyId": "ANPAUOPA2GROMI3DX4CWS",
+        "Arn": "arn:aws:iam::305951028316:policy/acs730-lab8-deploy",
+        "Path": "/",
+        "DefaultVersionId": "v1",
+        "AttachmentCount": 0,
+        "PermissionsBoundaryUsageCount": 0,
+        "IsAttachable": true,
+        "CreateDate": "2026-12-16T22:36:51+00:00",
+        "UpdateDate": "2026-12-16T22:36:51+00:00"
+    }
+}
+ exit code: True; echo \
+Wed Dec 16 22:36:51 UTC 2026
+{
+    "UserId": "AROAUOPA2GROK36UFCGRI:user5422843=amibifa@myseneca.ca",
+    "Account": "305951028316",
+    "Arn": "arn:aws:sts::305951028316:assumed-role/voclabs/user5422843=amibifa@myseneca.ca"
+}
