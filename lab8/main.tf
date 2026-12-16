@@ -2,6 +2,7 @@ data "aws_vpc" "default" {
   default = true
 }
 
+# Customer-managed and rotated, used by both the bucket and the volume
 resource "aws_kms_key" "artifacts" {
   description         = "ACS730 Lab 8 customer-managed key"
   enable_key_rotation = true
@@ -30,29 +31,31 @@ resource "aws_s3_bucket_public_access_block" "artifacts" {
   restrict_public_buckets = true
 }
 
-# MISCONFIGURATION: unencrypted volume (encrypted = false, no kms_key_id)
+# One small scratch volume. encrypted = true on its own is not enough:
+# tfsec also rates a volume sitting on the AWS-owned default key HIGH,
+# so it points at the customer-managed key above.
 resource "aws_ebs_volume" "scratch" {
   availability_zone = "${var.region}a"
   size              = 1
-  encrypted         = false
+  encrypted         = true
+  kms_key_id        = aws_kms_key.artifacts.arn
 
   tags = {
     Name = "acs730-lab8-scratch"
   }
 }
 
-# MISCONFIGURATION: open ingress rule (0.0.0.0/0)
 resource "aws_security_group" "admin" {
   name        = "acs730-lab8-admin"
   description = "ACS730 Lab 8 administrative access"
   vpc_id      = data.aws_vpc.default.id
 
   ingress {
-    description = "SSH from everywhere"
+    description = "SSH from one address only"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.admin_cidr]
   }
 
   egress {
